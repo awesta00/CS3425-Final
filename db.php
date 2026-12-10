@@ -45,6 +45,52 @@ function authenticateCust($user, $passwd) {
     }
 }
 
+function usernameExists($username) {
+    if (usernameExists($username)) {
+        return "taken";
+    }
+    try {
+        $dbh = connectDB();
+        $hashed = hash('sha256', $password);
+        $statement = $dbh->prepare("SELECT customerID FROM customer WHERE username = :username");
+        $statement->bindParam(":username", $username);
+        $statement->execute();
+        $row = $statement->fetch();
+        $dbh = null;
+
+        if ($row) {
+            return true;
+        } else {
+            return false;
+        }
+    } catch (PDOException $e) {
+        print "Error!" . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+function registerCust($firstName, $lastName, $username, $password, $email, $shippingAddress) {
+    try {
+        $dbh = connectDB();
+        $hashed = hash('sha256', $password);
+        $statement = $dbh->prepare(
+            "INSERT INTO customer (username, password, firstName, lastName, email, shippingAddress) " .
+            "VALUES (:username, :password, :firstName, :lastName, :email, :shippingAddress)"
+        );
+        $statement->bindParam(":username", $username);
+        $statement->bindParam(":password", $hashed);
+        $statement->bindParam(":firstName", $firstName);
+        $statement->bindParam(":lastName", $lastName);
+        $statement->bindParam(":email", $email);
+        $statement->bindParam(":shippingAddress", $shippingAddress);
+        $ok = $statement->execute();
+        $dbh = null;
+        return $ok;
+    } catch (PDOException $e) {
+        return false;
+    }
+}
+
 function updateEmpPwd($empID, $newPasswd) {
     try {
         $dbh = connectDB();
