@@ -62,6 +62,10 @@ if (!empty($message)) {
     <input type="email" name="email" required>
     <br><br>
 
+    Shipping Address:
+    <input type="shipping address" name="shipping address" required>
+    <br><br>
+
     <input type="submit" value="Register">
 
 </form>
