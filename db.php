@@ -8,11 +8,11 @@ return $dbh;
 }
 
 //return number of rows matching the given user and passwd.
-function authenticate($user, $passwd) {
+function authenticateEmp($user, $passwd) {
     try {
         $dbh = connectDB();
         $hashed = hash('sha256', $passwd); //Use PHP's hash function, same as sha2()
-        $statement = $dbh->prepare("SELECT count(*) FROM lab8_customer ".
+        $statement = $dbh->prepare("SELECT username, employeeID, hasTempPwd FROM employee ".
                                     "where username = :username and password = :password");
         $statement->bindParam(":username", $user);
         $statement->bindParam(":password", $hashed);
@@ -20,10 +20,46 @@ function authenticate($user, $passwd) {
         $result = $statement->execute();
         $row=$statement->fetch();
         $dbh=null;
-        return $row[0];
+        return $row;
     }catch (PDOException $e) {
             print "Error!" . $e->getMessage() . "<br/>";
             die();
+    }
+}
+
+function authenticateCust($user, $passwd) {
+    try {
+        $dbh = connectDB();
+        $hashed = hash('sha256', $passwd); //Use PHP's hash function, same as sha2()
+        $statement = $dbh->prepare("SELECT username, customerID FROM customer ".
+                                    "where username = :username and password = :password");
+        $statement->bindParam(":username", $user);
+        $statement->bindParam(":password", $hashed);
+        $result = $statement->execute();
+        $row=$statement->fetch();
+        $dbh=null;
+        return $row;
+    }catch (PDOException $e) {
+            print "Error!" . $e->getMessage() . "<br/>";
+            die();
+    }
+}
+
+function updateEmpPwd($empID, $newPasswd) {
+    try {
+        $dbh = connectDB();
+        $hashed = hash('sha256', $newPasswd);
+        $statement = $dbh->prepare(
+            "UPDATE employee SET password = :password, hasTempPwd = 0 " .
+            "WHERE employeeID = :empID"
+        );
+        $statement->bindParam(":password", $hashed);
+        $statement->bindParam(":empID", $empID);
+        $statement->execute();
+        $dbh = null;
+    } catch (PDOException $e) {
+        print "Error!" . $e->getMessage() . "<br/>";
+        die();
     }
 }
 
