@@ -1,35 +1,55 @@
 <?php
 session_start();
-// send ops back!
-if (!isset($_SESSION["username"]) || $_SESSION["role"] != "customer") {
-    header("Location: login.php");
-    exit;
+
+if (isset($_SESSION["username"])) {
+    echo "<h3>Welcome, " . $_SESSION["username"] . "!</h3>";
+
+    echo '<a href="changePassword.php">Change Password</a>';
+    echo '<br><br>';
+
+    echo '<a href="logout.php"
+            onclick="return confirm(\'Are you sure you want to logout?\');">
+            Logout
+          </a>';
+
+    echo '<br><br>';
 }
 ?>
 
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Customer Main</title>
+    <title>Online Shop</title>
 </head>
 <body>
-    <p align="right">Welcome <?php echo htmlspecialchars($_SESSION["username"]); ?></p>
-    <form action="login.php" method="post">
-        <p align="right">
-            <input type="submit" value="logout" name="logout">
-        </p>
+
+    <h1>Welcome to the Online Shop</h1>
+
+    <!-- Login Button -->
+    <form action="login.php" method="GET">
+        <input type="submit" value="Login">
     </form>
 
-    <h1>Welcome!</h1>
-    <p>Customer Main</p>
-    <p>We can help you transfer the money or display your accounts.</p>
-    <p>What would you like to do? Please click one of the buttons</p>
+    <hr>
 
-    <form method="post" action="bankoperation.php">
-        <button type="submit" name="transfer" value="transfer">Transfer</button>
+    <h2>Search Products by Category</h2>
+
+    <form action="search.php" method="GET">
+
+        <label for="category">Select Category:</label>
+
+        <select name="category" id="category">
+            <option value="Grocery">Grocery</option>
+            <option value="Clothing">Clothing</option>
+            <option value="Kitchen">Kitchen</option>
+            <option value="Office">Office</option>
+        </select>
+
+        <br><br>
+
+        <input type="submit" value="Search">
+
     </form>
-    <form method="post" action="bankoperation.php">
-        <button type="submit" name="accounts" value="accounts">Accounts</button>
-    </form>
+
 </body>
 </html>
