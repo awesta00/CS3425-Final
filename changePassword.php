@@ -1,5 +1,5 @@
 <?php
-require_once("db2.php");
+require_once("db.php");
 
 $message = "";
 
