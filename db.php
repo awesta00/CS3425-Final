@@ -1,57 +1,55 @@
 <?php
 function connectDB()
 {
-$config = parse_ini_file("/local/my_web_files/adwestan/db.ini");
-$dbh = new PDO($config['dsn'], $config['username'], $config['password']);
-$dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-return $dbh;
+    $config = parse_ini_file("/local/my_web_files/adwestan/db.ini");
+    $dbh = new PDO($config['dsn'], $config['username'], $config['password']);
+    $dbh->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    return $dbh;
 }
 
-//return number of rows matching the given user and passwd.
 function authenticateEmp($user, $passwd) {
     try {
         $dbh = connectDB();
-        $hashed = hash('sha256', $passwd); //Use PHP's hash function, same as sha2()
-        $statement = $dbh->prepare("SELECT username, employeeID, hasTempPwd FROM employee ".
-                                    "where username = :username and password = :password");
+        $hashed = hash('sha256', $passwd);
+        $statement = $dbh->prepare(
+            "SELECT username, employeeID, hasTempPwd FROM employee " .
+            "WHERE username = :username AND password = :password"
+        );
         $statement->bindParam(":username", $user);
         $statement->bindParam(":password", $hashed);
-        //TODO: bind the password parameter
-        $result = $statement->execute();
-        $row=$statement->fetch();
-        $dbh=null;
+        $statement->execute();
+        $row = $statement->fetch();
+        $dbh = null;
         return $row;
-    }catch (PDOException $e) {
-            print "Error!" . $e->getMessage() . "<br/>";
-            die();
+    } catch (PDOException $e) {
+        print "Error!" . $e->getMessage() . "<br/>";
+        die();
     }
 }
 
 function authenticateCust($user, $passwd) {
     try {
         $dbh = connectDB();
-        $hashed = hash('sha256', $passwd); //Use PHP's hash function, same as sha2()
-        $statement = $dbh->prepare("SELECT username, customerID FROM customer ".
-                                    "where username = :username and password = :password");
+        $hashed = hash('sha256', $passwd);
+        $statement = $dbh->prepare(
+            "SELECT username, customerID FROM customer " .
+            "WHERE username = :username AND password = :password"
+        );
         $statement->bindParam(":username", $user);
         $statement->bindParam(":password", $hashed);
-        $result = $statement->execute();
-        $row=$statement->fetch();
-        $dbh=null;
+        $statement->execute();
+        $row = $statement->fetch();
+        $dbh = null;
         return $row;
-    }catch (PDOException $e) {
-            print "Error!" . $e->getMessage() . "<br/>";
-            die();
+    } catch (PDOException $e) {
+        print "Error!" . $e->getMessage() . "<br/>";
+        die();
     }
 }
 
 function usernameExists($username) {
-    if (usernameExists($username)) {
-        return "taken";
-    }
     try {
         $dbh = connectDB();
-        $hashed = hash('sha256', $password);
         $statement = $dbh->prepare("SELECT customerID FROM customer WHERE username = :username");
         $statement->bindParam(":username", $username);
         $statement->execute();
@@ -70,6 +68,10 @@ function usernameExists($username) {
 }
 
 function registerCust($firstName, $lastName, $username, $password, $email, $shippingAddress) {
+    if (usernameExists($username)) {
+        return "taken";
+    }
+
     try {
         $dbh = connectDB();
         $hashed = hash('sha256', $password);
@@ -85,9 +87,17 @@ function registerCust($firstName, $lastName, $username, $password, $email, $ship
         $statement->bindParam(":shippingAddress", $shippingAddress);
         $ok = $statement->execute();
         $dbh = null;
-        return $ok;
+
+        if ($ok) {
+            return "ok";
+        } else {
+            return "error";
+        }
     } catch (PDOException $e) {
-        return false;
+        if ($e->getCode() == 23000) {
+            return "taken";
+        }
+        return "error";
     }
 }
 
@@ -109,85 +119,165 @@ function updateEmpPwd($empID, $newPasswd) {
     }
 }
 
-function get_accounts($user) {
-//connect to database
-//retrieve the data and display
+// -------------- Employee main ---------------------------
+
+// Get products for emp main page table
+function getAllProducts() {
     try {
-        //TODO: replace ??? to connect to the database
         $dbh = connectDB();
-        $statement = $dbh->prepare("SELECT account_no, balance FROM lab8_accounts where username =
-                                    :username ");
-        //TODO: replace ??? to bind the username parameter and execute the statement
-        $statement->bindParam(":username", $user);
+        $statement = $dbh->prepare(
+            "SELECT productID, name, categoryName, price, stockQty, threshold, discontinued " .
+            "FROM product ORDER BY productID"
+        );
         $statement->execute();
-        $result = $statement->fetchAll();
+        $rows = $statement->fetchAll();
         $dbh = null;
-        return $result;
+        return $rows;
     } catch (PDOException $e) {
-        print "Error!" . $e->getMessage() . "<br/>";
+        print "Error! " . $e->getMessage() . "<br/>";
         die();
     }
 }
 
-function transfer($from, $to, $amount, $user) {
+// Get single product
+function getProductByID($productID) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT productID, name, categoryName, price, stockQty, threshold, discontinued " .
+            "FROM product WHERE productID = :productID"
+        );
+        $statement->bindParam(":productID", $productID);
+        $statement->execute();
+        $row = $statement->fetch();
+        $dbh = null;
+        return $row;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// Update product stock and log to productHistory
+function restockProduct($productID, $newStock, $empID) {
     try {
         $dbh = connectDB();
         $dbh->beginTransaction();
-        // check if there are enough balance in the from account
-        $statement = $dbh->prepare("select balance from lab8_accounts where account_no=:from ");
-        $statement->bindParam(":from", $from);
-        $result = $statement->execute();
-        $row = $statement->fetch();
-        // if the from account exists
-        if ($row) {
-            $currentBalance = $row[0];
-        if ($currentBalance < $amount) {
-            $dbh->rollBack();
-            $dbh = null;
-        return "Not enough balance in $from";
-        }
-        } else {
-            $dbh->rollBack();
-            $dbh = null;
-            return "Account $from does not exist";
-        }
-        // withdraw the money from the source account
-        $statement = $dbh->prepare("update lab8_accounts set balance = balance - :amount " .
-                                    "where account_no=:from");
-        //bind the parameter and execute the statement
-        $statement->bindParam(":amount", $amount);
-        $statement->bindParam(":from", $from);
-        $statement->execute();
-        //find the rowcount that has been updated
-        $rowCount = $statement->rowCount();
-        if ($rowCount != 1) {
-            $dbh->rollback();
-            return "Something is not right because the total number of rows that will be affected is " .
-            $rowCount;
-        }
-        //deposit the money from the source account
-        $statement = $dbh->prepare("UPDATE lab8_accounts SET balance = balance + :amount WHERE account_no = :to");
-        $statement->bindParam(":amount", $amount);
-        $statement->bindParam(":to", $to);
-        $statement->execute();
 
-        //find the rowcount that has been updated.
-        // if it is not 1, then roll back the transaction and then return an error message
-        $rowCount = $statement->rowCount();
-        if ($rowCount != 1) {
-            $dbh->rollBack();
-            $dbh = null;
-            return "Something is not right because the total number of rows that will be affected is " .
-            $rowCount;
-        }
-        
-        // commit the transaction
+        // Get current stock
+        $stmt = $dbh->prepare("SELECT stockQty FROM product WHERE productID = :productID");
+        $stmt->bindParam(":productID", $productID);
+        $stmt->execute();
+        $oldStock = $stmt->fetchColumn();
+
+        // Update stock
+        $update = $dbh->prepare("UPDATE product SET stockQty = :newStock WHERE productID = :productID");
+        $update->bindParam(":newStock", $newStock);
+        $update->bindParam(":productID", $productID);
+        $update->execute();
+
+        // Log stock change
+        $log = $dbh->prepare("CALL log_product_update(:productID, 'UPDATE', NULL, NULL, :oldStock, :newStock, :empID, NULL, NULL)");
+        $log->bindParam(":productID", $productID);
+        $log->bindParam(":oldStock", $oldStock);
+        $log->bindParam(":newStock", $newStock);
+        $log->bindParam(":empID", $empID);
+        $log->execute();
+
         $dbh->commit();
         $dbh = null;
-        return "Money has been transfered successfully";
-    } catch (Exception $e) {
-        $dbh->rollBack();
-        echo "Failed: " . $e->getMessage();
+        return true;
+    } catch (PDOException $e) {
+        if ($dbh->inTransaction()) {
+            $dbh->rollBack();
+        }
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// Update product price and log to productHistory
+function updateProductPrice($productID, $newPrice, $empID) {
+    try {
+        $dbh = connectDB();
+        $dbh->beginTransaction();
+
+        // Get current price
+        $stmt = $dbh->prepare("SELECT price FROM product WHERE productID = :productID");
+        $stmt->bindParam(":productID", $productID);
+        $stmt->execute();
+        $oldPrice = $stmt->fetchColumn();
+
+        // Update price
+        $update = $dbh->prepare("UPDATE product SET price = :newPrice WHERE productID = :productID");
+        $update->bindParam(":newPrice", $newPrice);
+        $update->bindParam(":productID", $productID);
+        $update->execute();
+
+        // Log price change
+        $log = $dbh->prepare("CALL log_product_update(:productID, 'UPDATE', :oldPrice, :newPrice, NULL, NULL, :empID, NULL, NULL)");
+        $log->bindParam(":productID", $productID);
+        $log->bindParam(":oldPrice", $oldPrice);
+        $log->bindParam(":newPrice", $newPrice);
+        $log->bindParam(":empID", $empID);
+        $log->execute();
+
+        $dbh->commit();
+        $dbh = null;
+        return true;
+    } catch (PDOException $e) {
+        if ($dbh->inTransaction()) {
+            $dbh->rollBack();
+        }
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// Get stock history for a product
+function getStockHistory($productID) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT h.changedAt, h.action, h.oldStock, h.newStock, h.orderID, " .
+            "       e.username AS empUser, c.username AS custUser " .
+            "FROM productHistory h " .
+            "LEFT JOIN employee e ON h.employeeID = e.employeeID " .
+            "LEFT JOIN orders o ON h.orderID = o.orderID " .
+            "LEFT JOIN customer c ON o.customerID = c.customerID " .
+            "WHERE h.productID = :productID AND h.newStock IS NOT NULL " .
+            "ORDER BY h.changedAt ASC"
+        );
+        $statement->bindParam(":productID", $productID);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// Get price history for a product
+function getPriceHistory($productID) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT h.changedAt, h.action, h.oldPrice, h.newPrice, e.username AS empUser " .
+            "FROM productHistory h " .
+            "LEFT JOIN employee e ON h.employeeID = e.employeeID " .
+            "WHERE h.productID = :productID AND h.newPrice IS NOT NULL " .
+            "ORDER BY h.changedAt ASC"
+        );
+        $statement->bindParam(":productID", $productID);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
     }
 }
 ?>
