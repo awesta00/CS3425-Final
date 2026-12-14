@@ -43,7 +43,7 @@ if (!empty($message)) {
 
 <br>
 
-<form action="main2.php" method="GET">
+<form action="cust_main.php" method="GET">
     <input type="submit" value="Back to Main Page">
 </form>
 
