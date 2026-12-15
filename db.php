@@ -118,7 +118,65 @@ function updateEmpPwd($empID, $newPasswd) {
         die();
     }
 }
+// -------------- Customer Main ----------------
+// change password
+function changeCustPwd($username, $oldPasswd, $newPasswd) {
+    // Confirm old pwd
+    $cust = authenticateCust($username, $oldPasswd);
+    if (!$cust) {
+        return "Old password is incorrect.";
+    }
 
+    try {
+        $dbh = connectDB();
+        $hashed = hash('sha256', $newPasswd);
+        $statement = $dbh->prepare(
+            "UPDATE customer SET password = :password WHERE username = :username"
+        );
+        $statement->bindParam(":password", $hashed);
+        $statement->bindParam(":username", $username);
+        $statement->execute();
+        $dbh = null;
+        return "ok";
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// list rows from categoryt
+function listCategory() {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare("SELECT categoryName FROM category ORDER BY categoryName");
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// list single category
+function listSingleCategory($categoryName) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT productID, name, description, price, stockQty " .
+            "FROM product WHERE categoryName = :category AND discontinued = 0 " .
+            "ORDER BY productID");
+        $statement->bindParam(":category", $categoryName);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
 // -------------- Employee main ---------------------------
 
 // Get products for emp main page table
