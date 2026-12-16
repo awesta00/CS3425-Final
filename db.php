@@ -213,6 +213,160 @@ function displayCart($user) {
         die();
     }
 }
+
+// ORDERS --------------
+// get all orders from customer
+function getOrders($username) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT o.orderID, o.orderDate, o.status, o.cost " .
+            "FROM orders o  JOIN customer c ON o.customerID = c.customerID " .
+            "WHERE c.username = :username ORDER BY o.orderDate DESC, o.orderID DESC"
+        );
+        $statement->bindParam(":username", $username);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+// Get rows for an order
+function getOrderItems($orderID) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare(
+            "SELECT h.productID, p.name, h.price, h.quantity " .
+            "FROM hasItem h JOIN product p ON h.productID = p.productID " .
+            "WHERE h.orderID = :orderID ORDER BY h.productID"
+        );
+        $statement->bindParam(":orderID", $orderID);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+
+function updateCartQuantity($username, $productID, $quantity)
+{
+    try {
+        $dbh = connectDB();
+ 
+        $statement = $dbh->prepare(
+            "UPDATE cart c
+             JOIN customer u ON c.customerID = u.customerID
+             SET c.quantity = :quantity
+             WHERE u.username = :username
+             AND c.productID = :productID"
+        );
+ 
+        $statement->bindParam(":quantity", $quantity);
+        $statement->bindParam(":username", $username);
+        $statement->bindParam(":productID", $productID);
+ 
+        $statement->execute();
+ 
+        $dbh = null;
+        return true;
+ 
+    } catch(PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+
+function removeFromCart($username, $productID)
+{
+    try {
+        $dbh = connectDB();
+
+        $statement = $dbh->prepare(
+            "DELETE c
+             FROM cart c
+             JOIN customer u ON c.customerID = u.customerID
+             WHERE u.username = :username
+             AND c.productID = :productID"
+        );
+
+        $statement->bindParam(":username", $username);
+        $statement->bindParam(":productID", $productID);
+
+        $statement->execute();
+
+        $dbh = null;
+        return true;
+
+    } catch(PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+function checkout($username)
+{
+    try
+    {
+        $dbh = connectDB();
+
+        $dbh->beginTransaction();
+
+        // Get customer ID
+        $statement = $dbh->prepare(
+            "SELECT customerID
+             FROM customer
+             WHERE username = :username"
+        );
+
+        $statement->bindParam(":username", $username);
+        $statement->execute();
+
+        $customer = $statement->fetch();
+        $customerID = $customer['customerID'];
+
+        // Call checkout procedure
+        $call = $dbh->prepare("CALL checkout(:customerID, @order_id, @out_of_stock_product)");
+        $call->bindParam(":customerID", $customerID);
+        $call->execute();
+        $call->closeCursor();
+
+        // get out parameters
+        $out = $dbh->query("SELECT @order_id AS orderID, @out_of_stock_product AS outOfStockID")->fetch();
+        // If out of stock -> name the item
+        if ($out["outOfStockID"] !== null) {
+            $productStmt = $dbh->prepare("SELECT name, stockQty, discontinued FROM product WHERE productID = :productID");
+            $productStmt->bindParam(":productID", $out["outOfStockID"]);
+            $productStmt->execute();
+            $prod = $productStmt->fetch();
+            $dbh = null;
+
+            if ($prod["discontinued"]) {
+                return "Product '" . $prod["name"] . "' is no longer available.";
+            }
+            return "Not enough stock for " . $prod["name"] . ". Only " . $prod["stockQty"] . " left.";
+        }
+
+        $dbh = null;
+        return true;
+    }
+    catch(PDOException $e)
+    {
+        if ($dbh->inTransaction())
+        {
+            $dbh->rollBack();
+        }
+        return "Checkout failed: " . $e->getMessage();
+    }
+}
 // -------------- Employee main ---------------------------
 
 // Get products for emp main page table
@@ -370,4 +524,5 @@ function getPriceHistory($productID) {
         die();
     }
 }
+
 ?>

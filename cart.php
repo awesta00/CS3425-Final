@@ -1,9 +1,9 @@
 <?php
 session_start();
-include("db2.php");
+include("db.php");
 
 if (!isset($_SESSION["username"])) {
-    header("Location: CustomerLogin.php");
+    header("Location:login.php");
     exit();
 }
 
@@ -90,11 +90,8 @@ $total = 0;
         ?>
 
         <tr>
-
-            <td><?php echo htmlspecialchars($item["name"]); ?></td>
-
-            <td><?php echo htmlspecialchars($item["description"]); ?></td>
-
+            <td><?php echo $item["name"]; ?></td>
+            <td><?php echo $item["description"]; ?></td>
             <td>
                 $<?php echo number_format($item["price"], 2); ?>
             </td>
@@ -119,26 +116,20 @@ $total = 0;
                         type="submit"
                         name="update"
                         value="Update">
-
             </td>
 
             <td>
                 $<?php echo number_format($subtotal, 2); ?>
             </td>
-
             <td>
-
                     <input
                         type="submit"
                         name="remove"
                         value="Remove">
 
                 </form>
-
             </td>
-
         </tr>
-
         <?php } ?>
 
     </table>
@@ -158,7 +149,10 @@ $total = 0;
 <?php } ?>
 
 <br>
-
+<form action="orders.php" method="POST">
+    <input type="submit" value="View Orders">
+</form>
+    <br>
 <form action="cust_main.php" method="POST">
     <input type="submit" value="Back to Main Page">
 </form>

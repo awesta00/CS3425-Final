@@ -19,7 +19,7 @@ $success = "";
 if (isset($_POST["login"])) {
     $username = $_POST["username"];
     $password = $_POST["password"];
-    $role     = $_POST["role"]; // customer or employee
+    $role = $_POST["role"]; // customer or employee
 
     if ($role == "employee") {
         $emp = authenticateEmp($username, $password);
@@ -31,7 +31,7 @@ if (isset($_POST["login"])) {
             if ($emp['hasTempPwd'] == 1) {
                 // Emp has temp pwd
                 $_SESSION["must_reset_pwd"] = true;
-                // echo '<p style="color:red">temp pwd needed</p>';
+                // echo '<p>temp pwd needed</p>';
             } else {
                 header("LOCATION:emp_main.php");
                 exit;
@@ -111,7 +111,7 @@ if (isset($_POST["change_pwd"]) && isset($_SESSION["must_reset_pwd"])) {
 <?php } else if (!empty($_SESSION["is_registering"])) {?>
 <h2>Create an Account</h2>
 <?php if ($error != "") { ?>
-    <p style="color:red"><?php echo htmlspecialchars($error); ?></p>
+    <p><?php echo htmlspecialchars($error); ?></p>
 <?php } ?>
 <form action="login.php" method="POST">
     First Name: <input type="text" name="firstName" required><br><br>
@@ -133,10 +133,10 @@ if (isset($_POST["change_pwd"]) && isset($_SESSION["must_reset_pwd"])) {
     <h1>Login</h1>
 
     <?php if ($error != "") { ?>
-        <p style="color:red"><?php echo htmlspecialchars($error); ?></p>
+        <p><?php echo htmlspecialchars($error); ?></p>
     <?php } ?>
     <?php if ($success != "") { ?>
-        <p style="color:green"><?php echo htmlspecialchars($success); ?></p>
+        <p><?php echo htmlspecialchars($success); ?></p>
     <?php } ?>
 
     <form action="<?php echo htmlentities($_SERVER['PHP_SELF']); ?>" method="post">
