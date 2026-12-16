@@ -1,3 +1,5 @@
+<!-- NOT USED; kept to show as progress update -->
+
 <?php
 session_start();
 include("db2.php");
