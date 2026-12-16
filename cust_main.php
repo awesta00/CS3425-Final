@@ -1,6 +1,6 @@
 <?php
 session_start();
-require("db.php");
+require("db2.php");
 
 $message = "";
 $showChangePwd = false;
@@ -56,7 +56,7 @@ if (isset($_POST["show_products"]) && !empty($_POST["category"])) {
 <body>
     <!-- Only show logout if is logged in -->
     <?php if ($isLoggedIn) { ?>
-        <form action="login.php" method="post">
+        <form action="CustomerLogin.php" method="post">
             <p align="right">
                 <input type="submit" value="logout" name="logout">
             </p>
@@ -65,7 +65,7 @@ if (isset($_POST["show_products"]) && !empty($_POST["category"])) {
         <br><br>
     <?php } else { ?>
     <!-- Show login to non-logged in users -->
-        <form action="login.php" method="GET">
+        <form action="CustomerLogin.php" method="GET">
             <input type="submit" value="Login">
         </form>
     <?php } ?>
@@ -106,7 +106,7 @@ if (isset($_POST["show_products"]) && !empty($_POST["category"])) {
         </form>
 
         <?php if (!$isLoggedIn) { ?>
-            <p><a href="login.php">Log in</a> to add products to your cart.</p>
+            <p><a href="CustomerLogin.php">Log in</a> to add products to your cart.</p>
         <?php } ?>
 
         <?php if ($selectedCategory != "") { ?>
