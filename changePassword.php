@@ -1,3 +1,4 @@
+<!-- NOT USED; kept to show as progress update -->
 <?php
 require_once("db.php");
 
