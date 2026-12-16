@@ -177,6 +177,42 @@ function listSingleCategory($categoryName) {
         die();
     }
 }
+
+// CART STUFF
+function insertIntoCart($user, $id, $quant) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare("INSERT INTO cart (customerID, productID, quantity) " .
+                           "SELECT customerID, :productID, :quantity FROM customer WHERE username = :username " .
+                           "ON DUPLICATE KEY UPDATE quantity = quantity + VALUES(quantity)");
+        $statement->bindParam(":username", $user);
+        $statement->bindParam(":productID", $id);
+        $statement->bindParam(":quantity", $quant);
+        $statement->execute();
+        $dbh = null;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
+
+function displayCart($user) {
+    try {
+        $dbh = connectDB();
+        $statement = $dbh->prepare("SELECT p.productID, p.name, p.description, p.price, c.quantity " .
+                                   "FROM cart c JOIN customer u ON c.customerID = u.customerID " .
+                                   "JOIN product p ON c.productID = p.productID " .
+                                   "WHERE u.username = :username");
+        $statement->bindParam(":username", $user);
+        $statement->execute();
+        $rows = $statement->fetchAll();
+        $dbh = null;
+        return $rows;
+    } catch (PDOException $e) {
+        print "Error! " . $e->getMessage() . "<br/>";
+        die();
+    }
+}
 // -------------- Employee main ---------------------------
 
 // Get products for emp main page table
@@ -216,13 +252,13 @@ function getProductByID($productID) {
     }
 }
 
-// Update product stock and log to productHistory
+// update product stock and log to productHistory
 function restockProduct($productID, $newStock, $empID) {
     try {
         $dbh = connectDB();
         $dbh->beginTransaction();
 
-        // Get current stock
+        // get current stock
         $stmt = $dbh->prepare("SELECT stockQty FROM product WHERE productID = :productID");
         $stmt->bindParam(":productID", $productID);
         $stmt->execute();
@@ -272,7 +308,7 @@ function updateProductPrice($productID, $newPrice, $empID) {
         $update->bindParam(":productID", $productID);
         $update->execute();
 
-        // Log price change
+        // log price change
         $log = $dbh->prepare("CALL log_product_update(:productID, 'UPDATE', :oldPrice, :newPrice, NULL, NULL, :empID, NULL, NULL)");
         $log->bindParam(":productID", $productID);
         $log->bindParam(":oldPrice", $oldPrice);
@@ -292,17 +328,14 @@ function updateProductPrice($productID, $newPrice, $empID) {
     }
 }
 
-// Get stock history for a product
+// Get stock history for certain product
 function getStockHistory($productID) {
     try {
         $dbh = connectDB();
         $statement = $dbh->prepare(
-            "SELECT h.changedAt, h.action, h.oldStock, h.newStock, h.orderID, " .
-            "       e.username AS empUser, c.username AS custUser " .
-            "FROM productHistory h " .
-            "LEFT JOIN employee e ON h.employeeID = e.employeeID " .
-            "LEFT JOIN orders o ON h.orderID = o.orderID " .
-            "LEFT JOIN customer c ON o.customerID = c.customerID " .
+            "SELECT h.changedAt, h.action, h.oldStock, h.newStock, h.orderID, e.username AS empUser, c.username AS custUser " .
+            "FROM productHistory h LEFT JOIN employee e ON h.employeeID = e.employeeID " .
+            "LEFT JOIN orders o ON h.orderID = o.orderID LEFT JOIN customer c ON o.customerID = c.customerID " .
             "WHERE h.productID = :productID AND h.newStock IS NOT NULL " .
             "ORDER BY h.changedAt ASC"
         );
@@ -317,14 +350,13 @@ function getStockHistory($productID) {
     }
 }
 
-// Get price history for a product
+// Get price history for certain product
 function getPriceHistory($productID) {
     try {
         $dbh = connectDB();
         $statement = $dbh->prepare(
             "SELECT h.changedAt, h.action, h.oldPrice, h.newPrice, e.username AS empUser " .
-            "FROM productHistory h " .
-            "LEFT JOIN employee e ON h.employeeID = e.employeeID " .
+            "FROM productHistory h LEFT JOIN employee e ON h.employeeID = e.employeeID " .
             "WHERE h.productID = :productID AND h.newPrice IS NOT NULL " .
             "ORDER BY h.changedAt ASC"
         );
