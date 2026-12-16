@@ -155,6 +155,10 @@ if (isset($_POST["show_products"]) && !empty($_POST["category"])) {
             <input type="submit" value="Back to Main Page">
         </form>
     <?php } ?>
-
+<?php } 
+    if ($isLoggedIn) { ?>
+    <br>
+        <a href="cart.php">Go to cart</a>
+    <?php } ?>
 </body>
 </html>
