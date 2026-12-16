@@ -1,3 +1,5 @@
+<!-- NOT USED; kept to show as progress update -->
+
 <?php
 require "db2.php";
 
