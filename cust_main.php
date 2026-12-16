@@ -6,6 +6,17 @@ $message = "";
 $showChangePwd = false;
 $isLoggedIn = isset($_SESSION["username"]);
 
+// Add to cart
+if (isset($_POST["add_to_cart"]) && $isLoggedIn) {
+    if (isset($_POST["productID"]) && isset($_POST["quantity"])) {
+        $cartItem = $_POST["productID"];
+        $cartQuant = $_POST["quantity"];
+        if ($cartItem != "" && $cartQuant != "") {
+            insertIntoCart($_SESSION["username"], $cartItem, $cartQuant);
+        }
+    }
+}
+
 // Show change pwd screen
 if (isset($_POST["show_pwd_form"])) {
     $showChangePwd = true;
@@ -154,8 +165,7 @@ if (isset($_POST["show_products"]) && !empty($_POST["category"])) {
         <form action="cust_main.php" method="POST">
             <input type="submit" value="Back to Main Page">
         </form>
-    <?php } ?>
-<?php } 
+    <?php } 
     if ($isLoggedIn) { ?>
     <br>
         <a href="cart.php">Go to cart</a>
